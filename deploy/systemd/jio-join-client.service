@@ -1,0 +1,17 @@
+[Unit]
+Description=Jio-Join Client Headless Voice Daemon (Linux Server)
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as a dedicated user or user-level systemd service (~/.config/systemd/user/)
+# so PipeWire/PulseAudio and ~/.config/jio-join-client permissions work naturally.
+ExecStart=/usr/bin/node /opt/jio-join-client/out/server/daemon.mjs --host 127.0.0.1 --port 8780
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

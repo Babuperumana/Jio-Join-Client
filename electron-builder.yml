@@ -1,0 +1,30 @@
+appId: dev.jiojoin.client
+productName: Jio-Join Client
+copyright: Jio-Join Client contributors. GPL-3.0-or-later.
+artifactName: jio-join-client-${version}-linux-${arch}.${ext}
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - "!**/*.map"
+asar: true
+extraResources:
+  - from: resources
+    to: assets
+    filter: ["*.png"]
+  - from: engine/dist/linux-${arch}
+    to: engine
+npmRebuild: false
+electronLanguages: [en-US, en-GB, en]
+
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: build/icon.png
+  category: Network;Telephony
+  executableName: jio-join-client
+  syncDesktopName: true
+  synopsis: Linux Desktop & Server voice client for JioFiber / AirFiber
