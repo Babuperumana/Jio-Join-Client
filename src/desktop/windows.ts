@@ -49,6 +49,10 @@ export class Windows {
     return this.main;
   }
 
+  get incomingWindow(): BrowserWindow | null {
+    return this.incoming;
+  }
+
   get mainVisibleAndFocused(): boolean {
     return this.main !== null && this.main.isVisible() && this.main.isFocused();
   }

@@ -7,7 +7,7 @@
   "author": "Jio-Join Client contributors",
   "private": true,
   "type": "module",
-  "main": "./out/main/main.js",
+  "main": "./out/main/main.cjs",
   "bin": {
     "jiojoin-daemon": "./out/server/daemon.mjs",
     "jiojoin-cli": "./out/server/cli.mjs"
@@ -29,6 +29,7 @@
     "engine:deps": "bash engine/scripts/build-deps.sh",
     "engine:build": "bash engine/scripts/build-engine.sh",
     "engine:smoke": "node engine/scripts/smoke.ts",
+    "screenshots": "node scripts/screenshots.mjs",
     "package:linux": "npm run build && electron-builder --linux --x64 --publish never",
     "package:linux-arm64": "npm run build && electron-builder --linux --arm64 --publish never"
   },

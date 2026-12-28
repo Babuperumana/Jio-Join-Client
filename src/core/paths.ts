@@ -30,7 +30,13 @@ export function resolveEngineBinary(appRoot?: string): string {
     candidates.push(join(appRoot, "engine", "dist", target, "jiojoin-engine"));
   }
   // When running from out/server/daemon.mjs or src/server/daemon.ts
-  const moduleRoot = resolve(dirname(new URL(import.meta.url).pathname), "..", "..");
+  const here =
+    typeof import.meta.dirname === "string"
+      ? import.meta.dirname
+      : typeof import.meta.url === "string"
+        ? dirname(new URL(import.meta.url).pathname)
+        : process.cwd();
+  const moduleRoot = resolve(here, "..", "..");
   candidates.push(join(moduleRoot, "engine", "dist", target, "jiojoin-engine"));
   candidates.push(join(process.cwd(), "engine", "dist", target, "jiojoin-engine"));
   candidates.push("/usr/local/lib/jio-join-client/jiojoin-engine");

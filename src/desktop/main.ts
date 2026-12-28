@@ -21,9 +21,16 @@ import { AppTray } from "./tray";
 import { Windows } from "./windows";
 
 const demo = process.env.JIOJOIN_DEMO === "1";
+const shotsDir = process.env.JIOJOIN_SHOTS ?? "";
 
 app.setName("Jio-Join Client");
 app.setPath("userData", resolveDataDir(demo));
+
+if (shotsDir) {
+  app.commandLine.appendSwitch("disable-renderer-backgrounding");
+  app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
+  app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+}
 
 if (!app.commandLine.hasSwitch("password-store") && !/kde/i.test(process.env.XDG_CURRENT_DESKTOP ?? "")) {
   app.commandLine.appendSwitch("password-store", "gnome-libsecret");
@@ -178,10 +185,23 @@ async function main(): Promise<void> {
   powerMonitor.on("resume", () => service.line.networkChanged());
 
   const { account, settings } = service.store.get();
-  if (account !== null && settings.startHidden) windows.createHidden();
+  if (account !== null && settings.startHidden && !shotsDir) windows.createHidden();
   else windows.showMain();
 
   service.start();
+
+  if (demo && shotsDir) {
+    const { runScreenshots } = await import("./shots");
+    const watchdog = setTimeout(() => app.exit(2), 120_000);
+    try {
+      await runScreenshots({ dir: shotsDir, windows, service });
+    } catch (error) {
+      console.error(error);
+      process.exitCode = 1;
+    }
+    clearTimeout(watchdog);
+    quit();
+  }
 }
 
 function isView(value: unknown): value is MainView {

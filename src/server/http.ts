@@ -228,6 +228,7 @@ export async function startHttpServer(service: JioJoinService, options: ServerOp
       off();
       for (const client of sseClients) client.end();
       sseClients.clear();
+      server.closeAllConnections?.();
       await new Promise<void>((done) => server.close(() => done()));
     },
   };

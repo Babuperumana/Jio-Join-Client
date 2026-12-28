@@ -11,6 +11,7 @@ export default defineConfig({
     build: {
       rollupOptions: {
         input: resolve(import.meta.dirname, "src/desktop/main.ts"),
+        output: { format: "cjs", entryFileNames: "[name].cjs" },
       },
     },
     resolve: { alias: { "@core": core, "@shared": shared } },
