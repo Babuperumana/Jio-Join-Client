@@ -139,7 +139,9 @@ export async function startHttpServer(service: JioJoinService, options: ServerOp
           "Content-Type": "text/event-stream; charset=utf-8",
           "Cache-Control": "no-cache, no-transform",
           Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
         });
+        res.flushHeaders?.();
         res.write(`event: state\ndata: ${JSON.stringify(service.store.get())}\n\n`);
         res.write(`event: history\ndata: ${JSON.stringify(service.history.list())}\n\n`);
         sseClients.add(res);
