@@ -21,7 +21,7 @@ function parseFlags(argv: string[]): CliFlags {
     dataDir: process.env.JIOJOIN_DATA_DIR,
     demo: process.env.JIOJOIN_DEMO === "1",
     token: process.env.JIOJOIN_SERVER_TOKEN,
-    verbose: false,
+    verbose: process.env.JIOJOIN_VERBOSE === "1" || process.env.JIOJOIN_VERBOSE === "true",
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {

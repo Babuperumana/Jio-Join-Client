@@ -33,7 +33,9 @@ WBENC_VER=0.1.3
 SSL_VER=3.5.9
 PJ_URL="https://github.com/pjsip/pjproject/archive/refs/tags/$PJ_VER.tar.gz"
 AMR_URL="https://downloads.sourceforge.net/project/opencore-amr/opencore-amr/opencore-amr-$AMR_VER.tar.gz"
+AMR_MIRROR="https://deb.debian.org/debian/pool/main/o/opencore-amr/opencore-amr_${AMR_VER}.orig.tar.gz"
 WBENC_URL="https://downloads.sourceforge.net/project/opencore-amr/vo-amrwbenc/vo-amrwbenc-$WBENC_VER.tar.gz"
+WBENC_MIRROR="https://deb.debian.org/debian/pool/main/v/vo-amrwbenc/vo-amrwbenc_${WBENC_VER}.orig.tar.gz"
 SSL_URL="https://github.com/openssl/openssl/releases/download/openssl-$SSL_VER/openssl-$SSL_VER.tar.gz"
 PJ_SHA=065fe06c06788d97c35f563796d59f00ce52fe9558a52d7b490a042a966facce
 AMR_SHA=483eb4061088e2b34b358e47540b5d495a96cd468e361050fae615b1809dc4a1
@@ -45,13 +47,33 @@ sha256() {
   else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
-fetch() { # url file sha
-  local url=$1 file=$2 sha=$3
+CURL_RETRY_FLAGS=(--retry 4 --retry-delay 2 --connect-timeout 20 --max-time 180)
+if curl --help all 2>/dev/null | grep -q -- --retry-all-errors; then
+  CURL_RETRY_FLAGS+=(--retry-all-errors)
+fi
+
+fetch() { # file sha url [fallback_url...]
+  local file=$1 sha=$2
+  shift 2
   mkdir -p "$CACHE"
+  if [[ -f "$CACHE/$file" && "$(sha256 "$CACHE/$file")" != "$sha" ]]; then
+    rm -f "$CACHE/$file"
+  fi
   if [[ ! -f "$CACHE/$file" ]]; then
-    echo "deps: downloading $file"
-    curl -fsSL --retry 3 -o "$CACHE/$file.part" "$url"
-    mv "$CACHE/$file.part" "$CACHE/$file"
+    local downloaded=0 url
+    for url in "$@"; do
+      echo "deps: downloading $file ($url)"
+      if curl -fsSL "${CURL_RETRY_FLAGS[@]}" -o "$CACHE/$file.part" "$url" && [[ "$(sha256 "$CACHE/$file.part")" == "$sha" ]]; then
+        mv "$CACHE/$file.part" "$CACHE/$file"
+        downloaded=1
+        break
+      fi
+      rm -f "$CACHE/$file.part"
+    done
+    if [[ "$downloaded" -ne 1 ]]; then
+      echo "deps: failed to download $file from all sources" >&2
+      exit 1
+    fi
   fi
   local got; got="$(sha256 "$CACHE/$file")"
   if [[ "$got" != "$sha" ]]; then
@@ -60,10 +82,10 @@ fetch() { # url file sha
   fi
 }
 
-fetch "$PJ_URL" "pjproject-$PJ_VER.tar.gz" "$PJ_SHA"
-fetch "$AMR_URL" "opencore-amr-$AMR_VER.tar.gz" "$AMR_SHA"
-fetch "$WBENC_URL" "vo-amrwbenc-$WBENC_VER.tar.gz" "$WBENC_SHA"
-fetch "$SSL_URL" "openssl-$SSL_VER.tar.gz" "$SSL_SHA"
+fetch "pjproject-$PJ_VER.tar.gz" "$PJ_SHA" "$PJ_URL"
+fetch "opencore-amr-$AMR_VER.tar.gz" "$AMR_SHA" "$AMR_MIRROR" "$AMR_URL"
+fetch "vo-amrwbenc-$WBENC_VER.tar.gz" "$WBENC_SHA" "$WBENC_MIRROR" "$WBENC_URL"
+fetch "openssl-$SSL_VER.tar.gz" "$SSL_SHA" "$SSL_URL"
 
 rm -rf "$SRC" "$PREFIX"
 mkdir -p "$SRC" "$PREFIX"

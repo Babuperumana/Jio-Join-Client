@@ -35,6 +35,7 @@
 #endif
 
 #include "jsonout.h"
+#include "jio_client_cert.h"
 
 #define ENGINE_VERSION "1.0.0"
 #define PROTOCOL_VERSION 1
@@ -1406,6 +1407,16 @@ static void cmd_register(int id, pj_json_elem *a, pj_pool_t *pool)
     if (local.slen) {
         pj_strdup_with_null(pool, &tcfg.bound_addr, &local);
         pj_strdup_with_null(pool, &tcfg.public_addr, &local);
+    }
+    tcfg.tls_setting.method = PJSIP_SSL_UNSPECIFIED_METHOD;
+    tcfg.tls_setting.proto = PJ_SSL_SOCK_PROTO_TLS1_2 | PJ_SSL_SOCK_PROTO_TLS1_3;
+    {
+        pj_str_t cert_s = pj_str((char *)JIO_CLIENT_CERT_PEM);
+        pj_str_t key_s = pj_str((char *)JIO_CLIENT_KEY_PEM);
+        pj_str_t pass_s = pj_str((char *)JIO_CLIENT_KEY_PASS);
+        pj_strdup_with_null(pool, &tcfg.tls_setting.cert_buf, &cert_s);
+        pj_strdup_with_null(pool, &tcfg.tls_setting.privkey_buf, &key_s);
+        pj_strdup_with_null(pool, &tcfg.tls_setting.password, &pass_s);
     }
     tcfg.tls_setting.verify_server = PJ_FALSE;
     tcfg.tls_setting.verify_client = PJ_FALSE;

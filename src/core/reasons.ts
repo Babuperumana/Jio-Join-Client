@@ -26,6 +26,9 @@ export function routerFailure(code: RouterFailureCode): string {
 
 export function provisioningRefusal(reply: Extract<ProvisioningReply, { kind: "rejected" }>): string {
   if (reply.status !== 200) return `The router refused the request (HTTP ${reply.status}).`;
+  if (reply.reason === "undecryptable reply") {
+    return "The router encrypted its provisioning reply (X-Content-Encrypted), and this app couldn't decrypt it.";
+  }
   return "The router's reply didn't include this line's details.";
 }
 

@@ -1,3 +1,4 @@
+import { createDecipheriv, createHash } from "node:crypto";
 import { XMLParser } from "fast-xml-parser";
 
 export const ROUTER_HOSTNAME = "jiofiber.local.html";
@@ -92,9 +93,44 @@ interface RawReply {
   body: string;
 }
 
+const JUICE_CONFIG_PASSPHRASE = "#L*13i!p&15*U~%0";
+
+function headerFlagTrue(value: string | string[] | undefined): boolean {
+  if (typeof value === "string") return value.trim().toLowerCase() === "true";
+  if (Array.isArray(value)) return value.some((entry) => entry.trim().toLowerCase() === "true");
+  return false;
+}
+
+/** Decrypts a JUICE 3.0 (`X-Content-Encrypted: true`) provisioning body: Base64(16-byte IV || AES-256-CBC(XML)). */
+export function decryptProvisioningBody(encoded: string): string | null {
+  const cleaned = encoded.replace(/\s+/g, "");
+  if (cleaned === "" || cleaned.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(cleaned)) {
+    return null;
+  }
+  const raw = Buffer.from(cleaned, "base64");
+  if (raw.length <= 16 || (raw.length - 16) % 16 !== 0) return null;
+
+  const key = createHash("sha256").update(JUICE_CONFIG_PASSPHRASE, "utf8").digest();
+  const iv = raw.subarray(0, 16);
+  const ciphertext = raw.subarray(16);
+  try {
+    const decipher = createDecipheriv("aes-256-cbc", key, iv);
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
 export function parseProvisioningReply(reply: RawReply): ProvisioningReply {
   if (reply.status === 407) return { kind: "not-authorised" };
-  const body = reply.body.trim();
+  let body = reply.body.trim();
+  if (reply.status === 200 && headerFlagTrue(reply.headers["x-content-encrypted"])) {
+    const decrypted = decryptProvisioningBody(body);
+    if (decrypted === null) {
+      return { kind: "rejected", status: reply.status, reason: "undecryptable reply" };
+    }
+    body = decrypted.trim();
+  }
   if (reply.status === 200 && body.includes("<wap-provisioningdoc")) {
     const parsed = parseProvisioningXml(body);
     if (parsed.ok) return { kind: "config", line: parsed.line };
@@ -115,7 +151,7 @@ export function parseProvisioningReply(reply: RawReply): ProvisioningReply {
   return {
     kind: "rejected",
     status: reply.status,
-    reason: reply.status === 200 ? "empty reply" : `HTTP ${reply.status}`,
+    reason: reply.status === 200 ? (body === "" ? "empty reply" : "unexpected reply") : `HTTP ${reply.status}`,
   };
 }
 

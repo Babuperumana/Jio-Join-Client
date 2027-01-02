@@ -106,9 +106,11 @@ export class OnboardingController {
       else {
         log.warn("onboarding", `enrol refused: ${reply.kind === "rejected" ? reply.reason : reply.kind}`);
         const error =
-          reply.kind === "rejected" && reply.status !== 200
-            ? `${provisioningRefusal(reply)} Wait a minute and try again.`
-            : "The router didn't send a code. Wait a minute and try again.";
+          reply.kind === "rejected" && reply.reason === "undecryptable reply"
+            ? provisioningRefusal(reply)
+            : reply.kind === "rejected" && reply.status !== 200
+              ? `${provisioningRefusal(reply)} Wait a minute and try again.`
+              : "The router didn't send a code. Wait a minute and try again.";
         this.patch({ phase: "needs-otp", error });
       }
     } catch (error) {
